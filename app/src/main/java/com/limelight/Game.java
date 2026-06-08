@@ -57,6 +57,7 @@ import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.AlertDialog;
 import android.app.PictureInPictureParams;
+import android.app.Presentation;
 import android.app.Service;
 import android.content.ClipData;
 import android.content.ClipDescription;
@@ -142,6 +143,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         ExternalControllerView.InputCallbacks,
         PerfOverlayListener, UsbDriverService.UsbDriverStateListener, View.OnKeyListener {
     public static Game instance;
+
+    private Presentation gamePresentation;
 
     private int lastButtonState = 0;
 
@@ -396,6 +399,21 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         onExternelDisplay = currentDisplay.getDisplayId() != Display.DEFAULT_DISPLAY;
 
+        View displayView = null;
+        if (onExternelDisplay) {
+            gamePresentation = new Presentation(this, currentDisplay) {
+                @Override
+                protected void onCreate(Bundle savedInstanceState) {
+                    super.onCreate(savedInstanceState);
+                    setContentView(R.layout.activity_game);
+                }
+            };
+            gamePresentation.show();
+            displayView = gamePresentation.getWindow().getDecorView().findViewById(android.R.id.content);
+        } else {
+            displayView = this.getWindow().getDecorView().findViewById(android.R.id.content);
+        }
+
         boolean shouldInvertDecoderResolution = false;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
@@ -456,7 +474,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         cursorVisible = prefConfig.enableMouseLocalCursor;
 
         // Listen for non-touch events on the game surface
-        streamContainer = findViewById(R.id.streamContainer);
+        streamContainer = displayView.findViewById(R.id.streamContainer);
         streamContainer.init(this, prefConfig);
         streamContainer.setOnGenericMotionListener(this);
         streamContainer.setOnKeyListener(this);
@@ -474,7 +492,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         // to work on areas outside of the StreamView itself. We use a separate View
         // for this rather than just handling it at the Activity level, because that
         // allows proper touch splitting, which the OSC relies upon.
-        View backgroundTouchView = findViewById(R.id.backgroundTouchView);
+        View backgroundTouchView = displayView.findViewById(R.id.backgroundTouchView);
         backgroundTouchView.setOnTouchListener(this);
 
 
@@ -515,13 +533,13 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             );
         }
 
-        notificationOverlayView = findViewById(R.id.notificationOverlay);
+        notificationOverlayView = displayView.findViewById(R.id.notificationOverlay);
 
-        performanceOverlayView = findViewById(R.id.performanceOverlay);
+        performanceOverlayView = displayView.findViewById(R.id.performanceOverlay);
 
-        performanceOverlayLite = findViewById(R.id.performanceOverlayLite);
+        performanceOverlayLite = displayView.findViewById(R.id.performanceOverlayLite);
 
-        performanceOverlayBig = findViewById(R.id.performanceOverlayBig);
+        performanceOverlayBig = displayView.findViewById(R.id.performanceOverlayBig);
 
         inputCaptureProvider = InputCaptureManager.getInputCaptureProvider(this, this);
 
@@ -880,16 +898,16 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         gameMenuCallbacks = new GameMenu(this);
 
-        floatingMenuButton = findViewById(R.id.floatingMenuButton);
+        floatingMenuButton = displayView.findViewById(R.id.floatingMenuButton);
         updateFloatingButtonVisibility(prefConfig.enableBackMenu && prefConfig.enableFloatingButton);
         initFloatingButton();
 
-        overlayToggleButton = findViewById(R.id.overlayToggleZoomButton);
+        overlayToggleButton = displayView.findViewById(R.id.overlayToggleZoomButton);
         setupOverlayToggleButton();
 
         //fixed size + pacing without back-pressure on MTK
         try {
-            View root = findViewById(android.R.id.content);
+            View root = displayView.findViewById(android.R.id.content);
             // Niente getIdentifier: troviamo la prima SurfaceView nel layout
             SurfaceView streamSurfaceView = findFirstSurfaceViewFrom(root);
 
@@ -1851,6 +1869,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             }
 
         }
+
+        gamePresentation.dismiss();
 
         finish();
     }

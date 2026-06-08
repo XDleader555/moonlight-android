@@ -125,7 +125,6 @@ public class ExternalDisplayControlActivity extends AppCompatActivity implements
                 Display secondaryDisplay = getSecondaryDisplay(this);
                 if (secondaryDisplay != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     ActivityOptions options = ActivityOptions.makeBasic();
-                    options.setLaunchDisplayId(secondaryDisplay.getDisplayId());
                     Toast.makeText(this,
                             getString(R.string.external_display_info,
                                     secondaryDisplay.getMode().getPhysicalWidth(),
